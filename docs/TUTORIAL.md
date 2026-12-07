@@ -48,7 +48,7 @@ episodes/example.jsonl            the question: one JSON object per line
 scenes/<scene_id>.json            the objects in the scene
 maps/<town>/uav_grid.json         where the drone may stand
 maps/<town>/road_graph.json       where the ground robot may stand
-runs/<episode_id>_oracle.jsonl    the best possible run, one round per line
+runs/<episode_id>_oracle.jsonl    the reference run, one round per line
 schema/episode.schema.json        the formal definition of an episode line
 scripts/validate.py               the checker
 scripts/make_video.py             the video renderer
@@ -245,7 +245,8 @@ File: `maps/town03/road_graph.json`.
 
 Rules:
 
-- Neighbouring points are 10 m apart.
+- Neighbouring points are 10 m apart in the hand-made example. In a real
+  graph they are about 10 m apart (see step 16).
 - Number the points along each road in order, so the ids read like a route.
 - A point with three or more edges is a junction.
 - No point may be inside a structure or inside the yard.
@@ -378,9 +379,10 @@ The line must stay under 2 KB. The example is 708 bytes.
 
 ## 10. Write the oracle run and fill in `reference`
 
-The oracle is a team that already knows where the evidence is and wastes no
-round. Its run gives the two `reference` numbers, and it is what the video
-replays.
+The oracle is a scripted team that already knows where the evidence is. Its
+run gives the two `reference` numbers, and it is what the video replays. Plan
+it as short as you can, but call it a reference run, not the best possible
+run, unless you have searched every alternative.
 
 **The rules of a round** (from the proposal, plus the assumptions listed in
 the README):
@@ -444,16 +446,18 @@ python3 scripts/validate.py
 
 | Rule | What it checks | Usual cause of a FAIL |
 | --- | --- | --- |
-| 1 | The file has exactly one line, it is JSON, and it matches the schema | A misspelt or extra field, a yaw that is not a multiple of 45, a line break inside the object |
+| 1 | The line is JSON and matches the schema | A misspelt or extra field, a yaw that is not a multiple of 45, a line break inside the object |
 | 2 | `answer` points at an existing option | Counting from 1 instead of 0 |
 | 3 | The drone start cell is inside the grid, not blocked, and at or above the floor | Starting inside the building at k = 0 or 1 |
 | 4 | The ground start point is in the road graph | A typo in the id |
 | 5 | Every evidence object is in the scene file with the same zone | Changing the zone in one file only |
 | 6 | At least one evidence item is drone-only and one is ground-only | Marking an item as visible to both |
 | 7 | The certificate follows from the `visible_to` lists | Leaving a certificate value from an older draft |
-| 8 | The file is under 2 KB | A very long question or option |
+| 8 | The line is under 2 KB | A very long question or option |
+| 9 | `reference` equals the rounds and metres of the run file | Changing the run without updating `reference` |
+| 10 | `visible_to` equals the measured counts in `certificates/` | Editing `visible_to` by hand after a rebuild |
 
-The exit code is 0 only if all eight pass, so the script can guard a commit:
+The exit code is 0 only if no rule fails, so the script can guard a commit:
 `python3 scripts/validate.py && git commit ...`.
 
 The validator checks that the files agree with each other. It does not check
@@ -525,7 +529,7 @@ Before you commit a new data point:
 - [ ] The four visibility arguments A to D written down, with numbers for D
 - [ ] `visible_to`, `zone` and `certificate` agree with those arguments
 - [ ] Oracle run written, `reference` equal to its totals
-- [ ] `python3 scripts/validate.py` prints `8/8 rules passed`
+- [ ] `python3 scripts/validate.py` prints `0 failed`
 - [ ] `python3 scripts/make_video.py` prints `replay ok`
 - [ ] A note that the data point is hand-made, if it is
 
@@ -619,7 +623,9 @@ automatically.
 ```
 grid: 7 blocked cells, 1529 free, tallest roof 45 m
 roads: 245 points, 261 edges
+car_001 outside the block (60 m band): {'road_points_tested': 865, 'road_points_seeing_it': 0}
 car_001: seen from 591 of 1529 drone cells and 0 of 245 road points -> ['uav']
+car_002 outside the block (60 m band): {'drone_cells_tested': 1368, 'drone_cells_seeing_it': 0}
 car_002: seen from 0 of 1529 drone cells and 32 of 245 road points -> ['ugv']
 certificate: {'uav_alone': False, 'ugv_alone': False, 'blind_guess': False, 'team_oracle': True}
 question is VALID: it needs both robots
@@ -633,7 +639,8 @@ What each step does:
 2. **Road graph.** Points are picked from CARLA's lane centre lines so that
    no two are closer than 9.5 m. One point then stands for every lane of the
    road at that place. Two points are joined if driving on from one, along
-   any lane, passes within 5 m of the other inside 18 m.
+   any lane, passes within 5 m of the other inside 18 m. Edges therefore
+   vary in length: 9.5 to 21.3 m here, 11.3 m on average.
 3. **Scene.** Old vehicles are removed, ground heights are measured, and the
    vehicles are spawned with physics switched off so nothing moves.
 4. **Certificate.** For each evidence object, a camera is placed on every
@@ -642,7 +649,10 @@ What each step does:
    in which every object has its own colour. It is rendered with the object
    and without it; the object is seen if at least 5 pixels are its colour in
    the first picture and not in the second.
-5. **Files.** The maps, the scene, the measurements and the episode line are
+5. **Outside the block.** The same test is repeated in a 60 m band around
+   the block, for the robot that must not see each object. This shows the
+   result does not depend on where the block edge was drawn.
+6. **Files.** The maps, the scene, the measurements and the episode line are
    written under `real/`.
 
 The certificate then follows from the counts:
@@ -705,7 +715,7 @@ seen from above with both robots' paths, and the actions of the round. A
 coloured frame and a label appear on a picture when the robot sees an
 evidence object in it.
 
-The validator applies the same eight rules as in part 1. Given a path, it
+The validator applies the same ten rules as in part 1. Given a path, it
 looks for the scene and the maps next to the episode file.
 
 ## 19. Checklist for a real data point
@@ -715,5 +725,5 @@ looks for the scene and the maps next to the episode file.
 - [ ] A second build gave the same counts
 - [ ] `sim_run.py` ended with the correct answer
 - [ ] You looked at the saved pictures: each evidence object is really there
-- [ ] `validate.py real/episodes/town03.jsonl` prints `8/8 rules passed`
+- [ ] `validate.py real/episodes/town03.jsonl` prints `10 passed, 0 failed`
 - [ ] The simulator is stopped when you are done

@@ -94,15 +94,15 @@
       "uav_path_m": 113.13708498984761,
       "ugv_path_m": 60.9,
       "actions": {
-        "uav": {"type": "MOVE", "dir": "S", "cells": 1},
+        "uav": {"type": "WAIT"},
         "ugv": {"type": "MOVE", "node": 204}
       }
     },
     {
       "round": 5,
       "uav": {
-        "cell": [1, 12, 1],
-        "xyz": [20, 240, 40]
+        "cell": [1, 13, 1],
+        "xyz": [20, 260, 40]
       },
       "ugv": {
         "node": 204,
@@ -110,12 +110,12 @@
         "yaw": 0
       },
       "pixels": {
-        "uav": {"car_001": 2433, "car_002": 0},
+        "uav": {"car_001": 2735, "car_002": 0},
         "ugv": {"car_001": 0, "car_002": 0}
       },
       "got_message": false,
       "message_bytes": 68,
-      "uav_path_m": 133.1370849898476,
+      "uav_path_m": 113.13708498984761,
       "ugv_path_m": 88.7,
       "actions": {
         "uav": {"type": "WAIT"},
@@ -125,8 +125,8 @@
     {
       "round": 6,
       "uav": {
-        "cell": [1, 12, 1],
-        "xyz": [20, 240, 40]
+        "cell": [1, 13, 1],
+        "xyz": [20, 260, 40]
       },
       "ugv": {
         "node": 8,
@@ -134,12 +134,12 @@
         "yaw": 0
       },
       "pixels": {
-        "uav": {"car_001": 2433, "car_002": 0},
+        "uav": {"car_001": 2735, "car_002": 0},
         "ugv": {"car_001": 0, "car_002": 0}
       },
       "got_message": false,
       "message_bytes": 68,
-      "uav_path_m": 133.1370849898476,
+      "uav_path_m": 113.13708498984761,
       "ugv_path_m": 110.1,
       "actions": {
         "uav": {"type": "WAIT"},
@@ -149,8 +149,8 @@
     {
       "round": 7,
       "uav": {
-        "cell": [1, 12, 1],
-        "xyz": [20, 240, 40]
+        "cell": [1, 13, 1],
+        "xyz": [20, 260, 40]
       },
       "ugv": {
         "node": 6,
@@ -158,12 +158,12 @@
         "yaw": 0
       },
       "pixels": {
-        "uav": {"car_001": 2433, "car_002": 0},
+        "uav": {"car_001": 2735, "car_002": 0},
         "ugv": {"car_001": 0, "car_002": 0}
       },
       "got_message": false,
       "message_bytes": 68,
-      "uav_path_m": 133.1370849898476,
+      "uav_path_m": 113.13708498984761,
       "ugv_path_m": 130.1,
       "actions": {
         "uav": {"type": "WAIT"},
@@ -173,8 +173,8 @@
     {
       "round": 8,
       "uav": {
-        "cell": [1, 12, 1],
-        "xyz": [20, 240, 40]
+        "cell": [1, 13, 1],
+        "xyz": [20, 260, 40]
       },
       "ugv": {
         "node": 202,
@@ -182,12 +182,12 @@
         "yaw": 0
       },
       "pixels": {
-        "uav": {"car_001": 2433, "car_002": 0},
+        "uav": {"car_001": 2735, "car_002": 0},
         "ugv": {"car_001": 0, "car_002": 0}
       },
       "got_message": false,
       "message_bytes": 68,
-      "uav_path_m": 133.1370849898476,
+      "uav_path_m": 113.13708498984761,
       "ugv_path_m": 154.5,
       "actions": {
         "uav": {"type": "WAIT"},
@@ -197,8 +197,8 @@
     {
       "round": 9,
       "uav": {
-        "cell": [1, 12, 1],
-        "xyz": [20, 240, 40]
+        "cell": [1, 13, 1],
+        "xyz": [20, 260, 40]
       },
       "ugv": {
         "node": 148,
@@ -206,12 +206,12 @@
         "yaw": 0
       },
       "pixels": {
-        "uav": {"car_001": 2433, "car_002": 0},
+        "uav": {"car_001": 2735, "car_002": 0},
         "ugv": {"car_001": 0, "car_002": 0}
       },
       "got_message": false,
       "message_bytes": 68,
-      "uav_path_m": 133.1370849898476,
+      "uav_path_m": 113.13708498984761,
       "ugv_path_m": 175.8,
       "actions": {
         "uav": {"type": "WAIT"},
@@ -221,8 +221,8 @@
     {
       "round": 10,
       "uav": {
-        "cell": [1, 12, 1],
-        "xyz": [20, 240, 40]
+        "cell": [1, 13, 1],
+        "xyz": [20, 260, 40]
       },
       "ugv": {
         "node": 150,
@@ -230,12 +230,12 @@
         "yaw": 0
       },
       "pixels": {
-        "uav": {"car_001": 2433, "car_002": 0},
+        "uav": {"car_001": 2735, "car_002": 0},
         "ugv": {"car_001": 0, "car_002": 2016}
       },
       "got_message": false,
       "message_bytes": 68,
-      "uav_path_m": 133.1370849898476,
+      "uav_path_m": 113.13708498984761,
       "ugv_path_m": 195.8,
       "actions": {
         "uav": {"type": "WAIT"},

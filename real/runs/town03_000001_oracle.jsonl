@@ -1,7 +1,7 @@
 {"round":1,"uav":{"type":"MOVE","dir":"NW","cells":2},"ugv":{"type":"MOVE","node":21}}
 {"round":2,"uav":{"type":"MOVE","dir":"NW","cells":2},"ugv":{"type":"MOVE","node":19}}
 {"round":3,"uav":{"type":"SEND","text":"Courtyard car at (12, 240) is red. Look in the tunnel at (288, 249)."},"ugv":{"type":"MOVE","node":17}}
-{"round":4,"uav":{"type":"MOVE","dir":"S","cells":1},"ugv":{"type":"MOVE","node":204}}
+{"round":4,"uav":{"type":"WAIT"},"ugv":{"type":"MOVE","node":204}}
 {"round":5,"uav":{"type":"WAIT"},"ugv":{"type":"MOVE","node":8}}
 {"round":6,"uav":{"type":"WAIT"},"ugv":{"type":"MOVE","node":6}}
 {"round":7,"uav":{"type":"WAIT"},"ugv":{"type":"MOVE","node":202}}

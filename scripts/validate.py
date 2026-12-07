@@ -1,24 +1,32 @@
 #!/usr/bin/env python3
-"""Check the AG-EQA example episode against its schema, scene and maps.
+"""Check AG-EQA episodes against the schema, the scene, the maps and the run.
 
 Usage:  python3 scripts/validate.py [path/to/episodes.jsonl]
 
 With no argument it checks episodes/example.jsonl (the hand-made example).
-For another file, the scene and maps are looked up next to it: for
-real/episodes/town03.jsonl they are real/scenes/ and real/maps/.
+For another file, the other files are looked up next to it: for
+real/episodes/town03.jsonl they are real/scenes/, real/maps/, real/runs/ and
+real/certificates/. The file may hold any number of episodes, one per line.
 
-Prints PASS or FAIL for each of the 8 rules and exits with code 0 only if
-all of them pass. Needs only the standard library; if the `jsonschema`
-package is installed it is used for rule 1, otherwise a small built-in
-checker is used.
+Prints PASS, FAIL or SKIP for each of the 10 rules of every episode and exits
+with code 0 only if no rule fails. SKIP means the file a rule needs does not
+exist (for example, a hand-made episode has no measured certificate).
+Needs only the standard library; if the `jsonschema` package is installed it
+is used for rule 1, otherwise a small built-in checker is used.
 """
+import heapq
 import json
+import math
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MAX_BYTES = 2048
+
+
+class Skip(Exception):
+    pass
 
 
 def load_json(path):
@@ -59,9 +67,14 @@ def mini_validate(value, schema, path="$"):
             errors.append("%s: too many items" % path)
         if schema.get("uniqueItems") and any(v in value[:n] for n, v in enumerate(value)):
             errors.append("%s: items are not unique" % path)
-        if "items" in schema:
-            for n, item in enumerate(value):
+        first = schema.get("prefixItems", [])
+        for n, item in enumerate(value):
+            if n < len(first):
+                errors += mini_validate(item, first[n], "%s[%d]" % (path, n))
+            elif isinstance(schema.get("items"), dict):
                 errors += mini_validate(item, schema["items"], "%s[%d]" % (path, n))
+            elif schema.get("items") is False:
+                errors.append("%s: too many items" % path)
     if isinstance(value, dict):
         props = schema.get("properties", {})
         for key in schema.get("required", []):
@@ -86,23 +99,42 @@ def schema_errors(episode, schema):
     return errors, "jsonschema"
 
 
-def main():
-    episodes_path = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "episodes" / "example.jsonl"
-    data = episodes_path.parent.parent     # the folder that holds episodes/, scenes/ and maps/
+def road_distance(graph, a, b):
+    """Shortest distance along the road graph between two road points."""
+    pos = {n["id"]: (n["x"], n["y"], n.get("z", 0.0)) for n in graph["nodes"]}
+    near = {n: [] for n in pos}
+    for u, v in graph["edges"]:
+        d = math.dist(pos[u], pos[v])
+        near[u].append((v, d))
+        near[v].append((u, d))
+    best, heap = {a: 0.0}, [(0.0, a)]
+    while heap:
+        d, u = heapq.heappop(heap)
+        if u == b:
+            return d
+        if d > best[u]:
+            continue
+        for v, w in near[u]:
+            if d + w < best.get(v, 1e18):
+                best[v] = d + w
+                heapq.heappush(heap, (d + w, v))
+    raise ValueError("road point %s cannot be reached from %s" % (b, a))
+
+
+def check_episode(line, data, schema):
+    """Run the 10 rules on one line. Returns a list of (status, title, detail)."""
     ctx = {}  # things loaded by one rule and reused by later rules
 
+    def maps(name):
+        return load_json(data / "maps" / ctx["ep"]["episode_id"].split("_")[0] / name)
+
     def rule_1():
-        raw = episodes_path.read_bytes()
-        ctx["size"] = len(raw)
-        lines = [ln for ln in raw.decode("utf-8").splitlines() if ln.strip()]
-        if len(lines) != 1:
-            return False, "expected exactly 1 line, found %d" % len(lines)
-        episode = json.loads(lines[0])
-        errors, engine = schema_errors(episode, load_json(ROOT / "schema" / "episode.schema.json"))
+        episode = json.loads(line)
+        errors, engine = schema_errors(episode, schema)
         if errors:
             return False, "; ".join(errors)
         ctx["ep"] = episode
-        return True, "1 line, matches the schema (%s)" % engine
+        return True, "valid JSON, matches the schema (%s)" % engine
 
     def rule_2():
         ep = ctx["ep"]
@@ -110,9 +142,7 @@ def main():
         return ok, "answer %r -> %r" % (ep["answer"], ep["options"][ep["answer"]] if ok else None)
 
     def rule_3():
-        ep = ctx["ep"]
-        town = ep["episode_id"].split("_")[0]
-        grid = load_json(data / "maps" / town / "uav_grid.json")
+        ep, grid = ctx["ep"], maps("uav_grid.json")
         cell = ep["start"]["uav"]["cell"]
         if not all(0 <= c < n for c, n in zip(cell, grid["size"])):
             return False, "cell %s is outside the %s grid" % (cell, grid["size"])
@@ -126,11 +156,8 @@ def main():
         return True, "cell %s = (%s, %s) m at %s m high, free, floor %s m" % (cell, x, y, height, floor)
 
     def rule_4():
-        ep = ctx["ep"]
-        town = ep["episode_id"].split("_")[0]
-        graph = load_json(data / "maps" / town / "road_graph.json")
-        node = ep["start"]["ugv"]["node"]
-        found = [n for n in graph["nodes"] if n["id"] == node]
+        node = ctx["ep"]["start"]["ugv"]["node"]
+        found = [n for n in maps("road_graph.json")["nodes"] if n["id"] == node]
         if not found:
             return False, "node %s is not in the road graph" % node
         return True, "node %s = (%s, %s) m" % (node, found[0]["x"], found[0]["y"])
@@ -171,7 +198,54 @@ def main():
         return True, "uav_alone, ugv_alone, team_oracle follow from visible_to; blind_guess is false"
 
     def rule_8():
-        return ctx["size"] < MAX_BYTES, "%d bytes (limit %d)" % (ctx["size"], MAX_BYTES)
+        size = len(line.encode("utf-8")) + 1
+        return size < MAX_BYTES, "%d bytes (limit %d)" % (size, MAX_BYTES)
+
+    def rule_9():
+        ep = ctx["ep"]
+        path = data / "runs" / (ep["episode_id"] + "_oracle.jsonl")
+        if not path.exists():
+            raise Skip("no run file %s" % path.name)
+        run = [json.loads(ln) for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        grid, graph = maps("uav_grid.json"), maps("road_graph.json")
+        node, metres = ep["start"]["ugv"]["node"], 0.0
+        for step in run:
+            act = step["uav"]
+            if act["type"] == "MOVE":
+                metres += grid["spacing_m"] * act["cells"] * (math.sqrt(2) if len(act["dir"]) == 2 else 1)
+            act = step["ugv"]
+            if act["type"] == "MOVE":
+                metres += road_distance(graph, node, act["node"])
+                node = act["node"]
+        last = run[-1]
+        answers = [a for a in (last["uav"], last["ugv"]) if a["type"] == "ANSWER"]
+        ref = ep["reference"]
+        problems = []
+        if not answers or answers[0]["option"] != ep["answer"]:
+            problems.append("the run does not end with the correct answer")
+        if len(run) != ref["oracle_rounds"]:
+            problems.append("run has %d rounds, reference says %d" % (len(run), ref["oracle_rounds"]))
+        if abs(metres - ref["oracle_path_m"]) > 1.0:
+            problems.append("run travels %.1f m, reference says %s" % (metres, ref["oracle_path_m"]))
+        if problems:
+            return False, "; ".join(problems)
+        return True, "run file gives %d rounds and %.1f m, as in reference" % (len(run), metres)
+
+    def rule_10():
+        ep = ctx["ep"]
+        path = data / "certificates" / (ep["episode_id"] + ".json")
+        if not path.exists():
+            raise Skip("no measured certificate %s" % path.name)
+        measured = load_json(path)["objects"]
+        problems = []
+        for item in ep["evidence"]:
+            m = measured[item["object_id"]]
+            expected = (["uav"] if m["drone_cells_seeing_it"] > 0 else []) + (["ugv"] if m["road_points_seeing_it"] > 0 else [])
+            if sorted(item["visible_to"]) != expected:
+                problems.append("%s: visible_to is %s, measurements give %s" % (item["object_id"], item["visible_to"], expected))
+        if problems:
+            return False, "; ".join(problems)
+        return True, "visible_to equals the measured counts for %d objects" % len(ep["evidence"])
 
     rules = [
         ("line parses and matches the schema", rule_1),
@@ -181,20 +255,48 @@ def main():
         ("evidence objects match the scene", rule_5),
         ("evidence is split between robots", rule_6),
         ("certificate agrees with evidence", rule_7),
-        ("example file is under 2 KB", rule_8),
+        ("episode line is under 2 KB", rule_8),
+        ("reference matches the run file", rule_9),
+        ("visible_to matches measurements", rule_10),
     ]
-    passed = 0
-    for number, (title, rule) in enumerate(rules, start=1):
+    results = []
+    for title, rule in rules:
         try:
             ok, detail = rule()
+            status = "PASS" if ok else "FAIL"
+        except Skip as why:
+            status, detail = "SKIP", str(why)
         except KeyError as err:
-            ok, detail = False, "could not run: missing %s (an earlier rule failed?)" % err
+            status, detail = "FAIL", "could not run: missing %s (an earlier rule failed?)" % err
         except (OSError, ValueError) as err:
-            ok, detail = False, "could not run: %s" % err
-        passed += ok
-        print("%s  %d. %-36s %s" % ("PASS" if ok else "FAIL", number, title, detail))
-    print("\n%d/%d rules passed" % (passed, len(rules)))
-    return 0 if passed == len(rules) else 1
+            status, detail = "FAIL", "could not run: %s" % err
+        results.append((status, title, detail))
+    return ctx.get("ep", {}).get("episode_id", "?"), results
+
+
+def main():
+    episodes_path = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "episodes" / "example.jsonl"
+    data = episodes_path.parent.parent     # the folder that holds episodes/, scenes/, maps/, ...
+    try:
+        lines = [ln for ln in episodes_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        schema = load_json(ROOT / "schema" / "episode.schema.json")
+    except (OSError, ValueError) as err:
+        print("FAIL  could not read the input: %s" % err)
+        return 1
+    if not lines:
+        print("FAIL  %s holds no episodes" % episodes_path)
+        return 1
+    totals = {"PASS": 0, "FAIL": 0, "SKIP": 0}
+    for line in lines:
+        episode_id, results = check_episode(line, data, schema)
+        if len(lines) > 1:
+            print("== %s" % episode_id)
+        for number, (status, title, detail) in enumerate(results, start=1):
+            totals[status] += 1
+            print("%s %2d. %-34s %s" % (status, number, title, detail))
+    print("\n%d episode%s: %d passed, %d failed, %d skipped" % (
+        len(lines), "" if len(lines) == 1 else "s", totals["PASS"], totals["FAIL"], totals["SKIP"]))
+    return 0 if totals["FAIL"] == 0 else 1
 
 
 if __name__ == "__main__":

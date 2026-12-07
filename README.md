@@ -47,7 +47,7 @@ the checks showing that the question needs both robots.
 | `maps/town03/road_graph.json` | Where the ground robot may stand |
 | `schema/episode.schema.json` | The formal definition of an episode line |
 | `scripts/validate.py` | Checks that the example is well formed and consistent |
-| `runs/town03_000142_oracle.jsonl` | The best possible run, one round per line |
+| `runs/town03_000142_oracle.jsonl` | The reference run of a scripted oracle, one round per line |
 | `scripts/make_video.py` | Replays that run and draws the video |
 | `media/example.mp4`, `media/example.gif` | The rendered video |
 | `docs/TUTORIAL.md` | How to make a data point like this one, step by step |
@@ -94,9 +94,9 @@ rounded to the nearest 10 m. The left column is y, the bottom row is x.
 150                         ========o ========
 140                             r   o
 130                         o o o o 27
-120             BBBBBBBBBB  o
-110             BBBBBBBBBB  o
-100             BBBBBBBBBB  o
+120           BBBBBBBBBBBBBBo
+110           BBBBBBBBBBBBBBo
+100           BBBBBBBBBBBBBBo
  90             ##      ##  o
  80             ##  UR  ##w o
  70             ##      ##  17
@@ -164,8 +164,8 @@ north end (y = 210).
 | `certificate.ugv_alone` | Can the ground robot answer by itself? Must be false | `false` |
 | `certificate.blind_guess` | Can a model guess the answer from the text alone, with no images? Must be false | `false` |
 | `certificate.team_oracle` | Can a team that is told where everything is answer it? Must be true | `true` |
-| `reference.oracle_rounds` | Rounds the best possible team needs | `7` |
-| `reference.oracle_path_m` | Metres both robots travel in that best run, added together | `100` |
+| `reference.oracle_rounds` | Rounds the reference run takes (a scripted team that knows where the evidence is) | `7` |
+| `reference.oracle_path_m` | Metres both robots travel in the reference run, added together | `100` |
 
 ## Why each robot sees only half (worked by hand)
 
@@ -205,8 +205,9 @@ not one of them.
 
 ## How `reference` was worked out
 
-The oracle is a team that already knows where the evidence is and wastes no
-round. It follows the rules in the proposal plus the assumptions listed below.
+The oracle is a scripted team that already knows where the evidence is. It
+follows the rules in the proposal plus the assumptions listed below. Its run
+is a reference, not a proven minimum: nobody has searched for a shorter one.
 
 Ground robot route: 17 → 18 → … → 23 along x = 180 (6 steps), then
 23 → 24 → 25 → 26 → 27 along y = 130 (4 steps). That is 10 steps of 10 m.
@@ -234,24 +235,32 @@ python3 scripts/validate.py
 
 It needs Python 3 only. If the `jsonschema` package is installed it is used
 for rule 1; otherwise a small built-in checker does the same job. Each of the
-8 rules prints `PASS` or `FAIL`, and the exit code is 0 only if all pass.
+10 rules prints `PASS`, `FAIL` or `SKIP`, and the exit code is 0 only if none
+fails. `SKIP` means a file the rule needs does not exist: the hand-made
+example has no measured certificate, so rule 10 is skipped. The file may hold
+any number of episodes, one per line.
 Expected output:
 
 ```
-PASS  1. line parses and matches the schema   1 line, matches the schema (jsonschema)
-PASS  2. answer is a valid index              answer 1 -> 'No'
-PASS  3. drone start cell is legal            cell [7, 4, 2] = (140, 80) m at 50 m high, free, floor 30 m
-PASS  4. ground robot start node exists       node 17 = (180, 70) m
-PASS  5. evidence objects match the scene     2 evidence objects found with matching zones
-PASS  6. evidence is split between robots     1 drone-only, 1 ground-only
-PASS  7. certificate agrees with evidence     uav_alone, ugv_alone, team_oracle follow from visible_to; blind_guess is false
-PASS  8. example file is under 2 KB           708 bytes (limit 2048)
+PASS  1. line parses and matches the schema valid JSON, matches the schema (jsonschema)
+PASS  2. answer is a valid index            answer 1 -> 'No'
+PASS  3. drone start cell is legal          cell [7, 4, 2] = (140, 80) m at 50 m high, free, floor 30 m
+PASS  4. ground robot start node exists     node 17 = (180, 70) m
+PASS  5. evidence objects match the scene   2 evidence objects found with matching zones
+PASS  6. evidence is split between robots   1 drone-only, 1 ground-only
+PASS  7. certificate agrees with evidence   uav_alone, ugv_alone, team_oracle follow from visible_to; blind_guess is false
+PASS  8. episode line is under 2 KB         708 bytes (limit 2048)
+PASS  9. reference matches the run file     run file gives 7 rounds and 100.0 m, as in reference
+SKIP 10. visible_to matches measurements    no measured certificate town03_000142.json
 
-8/8 rules passed
+1 episode: 9 passed, 0 failed, 1 skipped
 ```
 
-The validator checks that the files agree with each other. It does not check
-the geometry: whether a wall really hides a car is argued by hand above.
+The validator checks that the files agree with each other. Rule 9 replays the
+run file and compares its rounds and metres with `reference`. Rule 10
+compares `visible_to` with the measured counts when they exist. It does not
+check the hand-made geometry: whether a wall really hides a car is argued by
+hand above.
 
 ## Make the video
 
@@ -290,7 +299,8 @@ courtyard?* The answer is "No".
 | `car_001` (courtyard) | Seen from 591 drone cells and from 0 road points |
 | `car_002` (tunnel) | Seen from 0 drone cells and from 32 road points |
 | Certificate | `uav_alone` false, `ugv_alone` false, `team_oracle` true |
-| Oracle run | Correct answer in round 10; drone flew 133 m, ground robot drove 196 m, 68 message bytes |
+| Outside the block | In a 60 m band around it, 0 of 865 road points see `car_001` and 0 of 1,368 drone cells see `car_002` |
+| Reference run | Correct answer in round 10; drone flew 113 m, ground robot drove 196 m, 68 message bytes |
 
 "Seen" is tested like this: a camera is put at the drone cell or road point
 and aimed straight at the object through a narrow 20° lens. The picture is
@@ -302,6 +312,25 @@ In the recorded run an object counts as seen when it covers at least 150
 pixels of the robot's normal 1280 × 720, 90° image. The red car covered 2,735
 pixels of the drone's image in round 3; the white car covered 2,016 pixels of
 the ground robot's image in round 10.
+
+### Known limits of this episode
+
+- **It is probably guessable.** Two cars usually differ in colour, and "No"
+  is the correct answer, so a model that sees nothing may still get it right.
+  The proposal's guessing check was not run.
+- **A real model has not solved it.** The white car covers about 2,000 of
+  921,600 pixels in the ground robot's image, under yellowish tunnel light.
+- **Only the 30 m floor was tested.** The proposal also asks for 15 m and 5 m.
+- **The evidence is close to the block edge.** The courtyard car is 12.5 m
+  from the west edge and the tunnel car 12 m from the east edge; the two
+  places are 275 m apart, so a 300 m block cannot give more room. To show the
+  result does not depend on where the edge was drawn, the test was repeated
+  in a 60 m band outside the block, with the result in the table above.
+- **The reference run is not proven shortest.** The drone flies towards the
+  cell nearest its object and stops when it sees it; the ground robot takes
+  the shortest road route to the nearest road point that sees its object.
+- **Road points are not exactly 10 m apart.** Edges are 9.5 to 21.3 m long
+  (11.3 m on average), so a 30 m move is usually two road points.
 
 ### What is and is not real
 

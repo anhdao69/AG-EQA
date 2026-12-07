@@ -30,6 +30,7 @@ GRID = {"size": [16, 16, 6], "spacing_m": 20, "floor_m": 30, "level_step_m": 10}
 ROOF_MARGIN_M = 3.0      # a cell is blocked if it is less than this above a roof
 NODE_GAP_M, EDGE_REACH_M, EDGE_SNAP_M = 9.5, 18.0, 5.0
 PROBE = {"size": 256, "fov": 20, "min_pixels": 5, "cameras": 12}
+MARGIN_M = 60            # also test this far outside the block, to show the boundary does not matter
 
 # Objects, in block coordinates. z is filled in from the simulator.
 SCENE = [
@@ -179,6 +180,21 @@ def probe(cams, keys, obj, actor, positions, frame):
     return counts
 
 
+def outside_block(world, frame):
+    """Road points and drone cells in a band of MARGIN_M around the block."""
+    roads = []
+    for wp in world.get_map().generate_waypoints(5.0):
+        x, y, z = frame.block(wp.transform.location)
+        inside = 0 <= x <= 300 and 0 <= y <= 300
+        if wp.lane_type == carla.LaneType.Driving and not inside and -MARGIN_M <= x <= 300 + MARGIN_M and -MARGIN_M <= y <= 300 + MARGIN_M:
+            roads.append((x, y, z + UGV_EYE_M))
+    step, extra = GRID["spacing_m"], MARGIN_M // GRID["spacing_m"]
+    cells = [(step * i, step * j, GRID["floor_m"] + GRID["level_step_m"] * k)
+             for k in range(GRID["size"][2]) for j in range(-extra, 16 + extra) for i in range(-extra, 16 + extra)
+             if not (0 <= i < 16 and 0 <= j < 16)]
+    return roads, cells
+
+
 def main():
     client, world = connect("Town03")
     frame = Frame(FRAME)
@@ -212,6 +228,7 @@ def main():
                    "%d x %d px, %d degree lens; seen = at least %d pixels" % (PROBE["size"], PROBE["size"], PROBE["fov"], PROBE["min_pixels"]),
                    "drone_cells_tested": len(free), "road_points_tested": len(node_xyz), "objects": {}}
     evidence = []
+    out_roads, out_cells = outside_block(world, frame)
     with Sync(world):
         actors = spawn_scene(world, frame, scene)
         for _ in range(10):
@@ -232,6 +249,16 @@ def main():
                     "road_points": [n for n, _ in sorted(seen_nodes, key=lambda s: -s[1])],
                 }
                 visible_to = (["uav"] if seen_cells else []) + (["ugv"] if seen_nodes else [])
+                # The robot that must NOT see this object: test it outside the block too.
+                beyond = {"margin_m": MARGIN_M}
+                if not seen_nodes:
+                    counts = probe(cams, keys, by_id[oid], actors[oid], out_roads, frame)
+                    beyond.update(road_points_tested=len(out_roads), road_points_seeing_it=sum(p >= PROBE["min_pixels"] for p in counts))
+                if not seen_cells:
+                    counts = probe(cams, keys, by_id[oid], actors[oid], out_cells, frame)
+                    beyond.update(drone_cells_tested=len(out_cells), drone_cells_seeing_it=sum(p >= PROBE["min_pixels"] for p in counts))
+                cert_detail["objects"][oid]["outside_block"] = beyond
+                print("%s outside the block (%d m band): %s" % (oid, MARGIN_M, {k: v for k, v in beyond.items() if k != "margin_m"}))
                 evidence.append({"object_id": oid, "zone": by_id[oid]["zone"], "visible_to": visible_to})
                 print("%s: seen from %d of %d drone cells and %d of %d road points -> %s  (%.0f s)" % (
                     oid, len(seen_cells), len(free), len(seen_nodes), len(node_xyz), visible_to, time.time() - t1))

@@ -3,7 +3,11 @@
 
 Usage:  python scripts/sim_run.py            (after sim_build.py)
 
-The oracle knows where the evidence is and plays by the rules:
+The oracle is a script that knows where the evidence is and plays by the
+rules. Its run is a reference, not a proven minimum: the drone flies towards
+the cell nearest its object and stops as soon as it sees it; the ground robot
+takes the shortest road route to the nearest road point that sees its object.
+
   drone         1 or 2 grid cells per round in one of 8 directions
   ground robot  at most 30 m along the road per round, camera turns of 45 degrees
   messages      read by the other robot at the start of the next round
@@ -13,7 +17,7 @@ image is used to measure whether each evidence object is really in view.
 Writes  real/runs/<episode_id>/r<NN>_uav.jpg, r<NN>_ugv.jpg, block_top.jpg
         real/runs/<episode_id>/states.json     what happened each round
         real/runs/<episode_id>_oracle.jsonl    the actions, one round per line
-and fills "reference" in real/episodes/town03.jsonl.
+and fills "reference" in real/episodes/town03.jsonl with this run's totals.
 """
 import heapq
 import json
@@ -144,7 +148,7 @@ def main():
                     act_uav = {"type": "SEND", "text": text}
                     sent_bytes += len(text.encode("utf-8"))
                     inbox = uav_told = True
-                elif cell != uav_goal:
+                elif cell != uav_goal and not uav_told:      # its job is done once the message is sent
                     new, act_uav = drone_step(cell, uav_goal, grid["blocked"])
                     uav_m += 20 * math.hypot(new[0] - cell[0], new[1] - cell[1])
                     cell = new

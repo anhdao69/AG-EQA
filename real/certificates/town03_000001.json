@@ -17,13 +17,15 @@
         [1, 12, 1],
         [0, 12, 1]
       ],
-      "road_points": []
+      "road_points": [],
+      "outside_block": {"margin_m": 60, "road_points_tested": 865, "road_points_seeing_it": 0}
     },
     "car_002": {
       "drone_cells_seeing_it": 0,
       "road_points_seeing_it": 32,
       "best_drone_cells": [],
-      "road_points": [154, 153, 178, 155, 152, 156, 151, 175, 177, 157, 150, 158, 174, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 218, 169, 219, 179, 217, 232, 180, 181, 231]
+      "road_points": [154, 153, 178, 155, 152, 156, 151, 175, 177, 157, 150, 158, 174, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 218, 169, 219, 179, 217, 232, 180, 181, 231],
+      "outside_block": {"margin_m": 60, "drone_cells_tested": 1368, "drone_cells_seeing_it": 0}
     }
   }
 }
