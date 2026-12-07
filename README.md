@@ -321,7 +321,7 @@ The recorded run is the shortest possible one under the rules in
 rendered, and a search over all legal actions then found the fewest rounds
 and, among those, the least distance. It surprised me: the drone does not fly
 to the courtyard. It moves one cell, turns, tilts its camera forward and
-spots the red car from about 110 m away.
+spots the red car from about 100 m away.
 
 ### Known limits of this episode
 

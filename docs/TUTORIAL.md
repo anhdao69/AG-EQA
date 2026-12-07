@@ -730,7 +730,7 @@ The drone's actions in the run file:
 | Tilt the camera | `{"type": "LOOK", "gimbal": "oblique"}` or `"nadir"` |
 
 Look at the saved pictures afterwards. The shortest run can rest on a small,
-distant view: here the drone sees the red car as 217 pixels from about 110 m.
+distant view: here the drone sees the red car as 217 pixels from about 100 m.
 If that is too little for your purpose, raise `SEEN_PIXELS` and run again.
 
 ## 18. Make the video and validate
