@@ -1,0 +1,61 @@
+{
+  "scene_id": "town03_s0001",
+  "objects": [
+    {
+      "object_id": "car_001",
+      "type": "car",
+      "colour": "red",
+      "position": [12.5, 240.0, 0.15],
+      "yaw": 0,
+      "zone": "hidden_from_street"
+    },
+    {
+      "object_id": "car_002",
+      "type": "car",
+      "colour": "white",
+      "position": [288.0, 249.0, 0.0],
+      "yaw": 245,
+      "zone": "covered"
+    },
+    {
+      "object_id": "car_003",
+      "type": "car",
+      "colour": "red",
+      "position": [189.9, 262.4, 0.0],
+      "yaw": 359,
+      "zone": "open"
+    },
+    {
+      "object_id": "van_004",
+      "type": "van",
+      "colour": "white",
+      "position": [73.6, 227.8, 0.0],
+      "yaw": 89,
+      "zone": "open"
+    },
+    {
+      "object_id": "car_005",
+      "type": "car",
+      "colour": "blue",
+      "position": [125.0, 205.0, 7.54],
+      "yaw": 359,
+      "zone": "open"
+    },
+    {
+      "object_id": "building_01",
+      "type": "building",
+      "colour": "grey",
+      "position": [22.0, 247.0, 0.15],
+      "yaw": 0,
+      "zone": "open"
+    },
+    {
+      "object_id": "tunnel_01",
+      "type": "tunnel",
+      "colour": "grey",
+      "position": [288.0, 200.0, 10.78],
+      "yaw": 90,
+      "zone": "open"
+    }
+  ]
+}

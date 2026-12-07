@@ -1,8 +1,12 @@
 # How to make an AG-EQA data point by hand
 
-This tutorial rebuilds the example in this repository from an empty folder,
-step by step. At the end you will have the same seven data files, a passing
-validator, and the replay video. No simulator is needed.
+Part 1 (steps 1 to 13) rebuilds the hand-made example in this repository
+from an empty folder. At the end you will have the same seven data files, a
+passing validator, and the replay video. No simulator is needed.
+
+[Part 2](#part-2-a-real-data-point-in-carla-air) makes a real data point in
+the CARLA-Air simulator: real maps, a measured certificate and a recorded
+run.
 
 Read the [README](../README.md) first for what a data point is. This page is
 about how to make one and exactly what each file must look like.
@@ -524,3 +528,192 @@ Before you commit a new data point:
 - [ ] `python3 scripts/validate.py` prints `8/8 rules passed`
 - [ ] `python3 scripts/make_video.py` prints `replay ok`
 - [ ] A note that the data point is hand-made, if it is
+
+# Part 2: a real data point in CARLA-Air
+
+Part 1 used a scene drawn on paper. Here the scene is the real Town03 map, and
+the simulator does the work that was done by hand: it finds the blocked cells,
+the road points and, above all, which robot can see which object.
+
+## 14. Install and start the simulator
+
+You need Linux, an NVIDIA GPU with Vulkan, about 25 GB of disk, `curl`,
+`unzip` and [uv](https://docs.astral.sh/uv/). No screen is needed.
+
+```
+bash scripts/sim_setup.sh install
+bash scripts/sim_setup.sh start
+```
+
+`install` does four things:
+
+1. Downloads CARLA-Air v0.1.7 (6.8 GB) from Hugging Face and unpacks it
+   (18 GB) into `~/ag-eqa-sim`. Set `AGEQA_SIM_DIR` to use another folder.
+2. Makes a Python 3.10 environment in `~/ag-eqa-sim/venv`.
+3. Puts CARLA-Air's own `carla` module into it. The `carla` package on PyPI
+   does not match this simulator, and the module only exists for Python 3.10.
+4. Copies the AirSim settings file to `~/Documents/AirSim/settings.json`,
+   the one place the simulator looks for it.
+
+`start` runs the simulator with no window (`-RenderOffScreen`) and then loads
+Town03. Set `AGEQA_GPU=1` to use the second graphics card.
+
+Things that went wrong while setting this up, and the fix:
+
+| Problem | Fix |
+| --- | --- |
+| The simulator opens Town10HD whatever map is named on the command line | Load the map through the API. `sim_setup.sh start` does this |
+| `import carla` fails with `libboost_python310.so` not found | The module inside the zip needs system Boost. Use the module from the CARLA-Air GitHub repository, as `install` does |
+| `pip install airsim` fails while building | Install `numpy` and `msgpack-rpc-python` first, then `airsim` with `--no-build-isolation` |
+| A script hangs after an error | The simulator was left in synchronous mode. Restart it with `stop` and `start` |
+| "Version mismatch" warning from the client | Harmless with this module |
+
+All later Python commands use the environment's interpreter:
+`~/ag-eqa-sim/venv/bin/python`.
+
+## 15. Choose the block and the two hiding places
+
+Look at the town before you write anything. A top-down picture from 230 m
+shows all of Town03; street-level pictures show what a place really looks
+like. Then choose:
+
+- **A covered place.** Town03 has a road tunnel on its east side. A ray cast
+  straight down onto each road point shows which ones have a roof.
+- **A place hidden from the street.** A building in the north-west has a
+  closed courtyard.
+- **A 300 x 300 m block that holds both.** It is fixed by one corner, written
+  in `FRAME` at the top of `scripts/sim_build.py` and saved to
+  `real/maps/town03/frame.json`:
+
+```json
+{"carla_map": "Town03", "carla_x_of_origin": -60.0, "carla_y_of_origin": 75.0}
+```
+
+CARLA's y axis points south and its yaw turns clockwise. Block coordinates
+keep the convention of part 1, so:
+
+```
+block x = carla x - carla_x_of_origin
+block y = carla_y_of_origin - carla y
+block yaw = -carla yaw
+```
+
+Two lessons from choosing the places:
+
+- **Put the covered object round a bend.** A car 30 m inside a straight
+  tunnel can be seen by a drone far down the road. The example car is 60 m
+  in, where the tunnel curves.
+- **Check courtyards for gaps.** This courtyard has a narrow passage on
+  its north side. The car is placed where no line through the passage reaches it.
+
+Write the objects into `SCENE` in `scripts/sim_build.py`, in block
+coordinates. Vehicles in the `open` zone are moved to the nearest kerb
+automatically.
+
+## 16. Build the maps, the scene and the certificate
+
+```
+~/ag-eqa-sim/venv/bin/python scripts/sim_build.py
+```
+
+```
+grid: 7 blocked cells, 1529 free, tallest roof 45 m
+roads: 245 points, 261 edges
+car_001: seen from 591 of 1529 drone cells and 0 of 245 road points -> ['uav']
+car_002: seen from 0 of 1529 drone cells and 32 of 245 road points -> ['ugv']
+certificate: {'uav_alone': False, 'ugv_alone': False, 'blind_guess': False, 'team_oracle': True}
+question is VALID: it needs both robots
+```
+
+What each step does:
+
+1. **Drone grid.** One ray is cast straight down each of the 256 grid
+   columns. A cell is blocked if it is less than 3 m above whatever the ray
+   hits first.
+2. **Road graph.** Points are picked from CARLA's lane centre lines so that
+   no two are closer than 9.5 m. One point then stands for every lane of the
+   road at that place. Two points are joined if driving on from one, along
+   any lane, passes within 5 m of the other inside 18 m.
+3. **Scene.** Old vehicles are removed, ground heights are measured, and the
+   vehicles are spawned with physics switched off so nothing moves.
+4. **Certificate.** For each evidence object, a camera is placed on every
+   free drone cell and every road point and aimed straight at the object
+   through a 20-degree lens. The picture is an instance-segmentation image,
+   in which every object has its own colour. It is rendered with the object
+   and without it; the object is seen if at least 5 pixels are its colour in
+   the first picture and not in the second.
+5. **Files.** The maps, the scene, the measurements and the episode line are
+   written under `real/`.
+
+The certificate then follows from the counts:
+
+| Field | Rule |
+| --- | --- |
+| `visible_to` has `uav` | At least one drone cell sees the object |
+| `visible_to` has `ugv` | At least one road point sees the object |
+| `uav_alone` | True if the drone sees every evidence object |
+| `ugv_alone` | True if the ground robot sees every evidence object |
+| `team_oracle` | True if every evidence object is seen by someone |
+| `blind_guess` | Written as false. It needs an AI model and is not tested here |
+
+If the script ends with "is NOT valid", move the objects and build again.
+
+**A mistake to avoid.** Remove old vehicles before measuring anything. An
+early version measured the ground height with the previous run's car still
+in place, so each rebuild put the new car on the old one's roof. After five
+builds the "courtyard" car stood at roof level and was visible from the
+street. The sign was a count that changed between identical builds. Build
+twice and compare the counts.
+
+## 17. Record the run
+
+```
+~/ag-eqa-sim/venv/bin/python scripts/sim_run.py
+```
+
+The script plans the oracle's run from the files of step 16, then plays it
+round by round under the rules of step 10. At the start of each round it:
+
+1. places a 1280 x 720, 90-degree camera at each robot's position and saves
+   both pictures;
+2. measures how many pixels of each evidence object are in each picture,
+   with the same with-and-without method. 150 pixels or more counts as seen;
+3. lets each robot pick its action. The drone sends its message in the first
+   round in which it really sees its object. The ground robot answers only
+   when it really sees its object and has received the message.
+
+It writes the pictures and `states.json` to `real/runs/<episode_id>/`, the
+actions to `real/runs/<episode_id>_oracle.jsonl`, and the two `reference`
+numbers into the episode line.
+
+The drone's move action is the one from the proposal:
+
+```json
+{"type": "MOVE", "dir": "NW", "cells": 2}
+```
+
+## 18. Make the video and validate
+
+```
+python3 scripts/sim_video.py
+python3 scripts/validate.py real/episodes/town03.jsonl
+bash scripts/sim_setup.sh stop
+```
+
+The video shows the drone's picture, the ground robot's picture, the block
+seen from above with both robots' paths, and the actions of the round. A
+coloured frame and a label appear on a picture when the robot sees an
+evidence object in it.
+
+The validator applies the same eight rules as in part 1. Given a path, it
+looks for the scene and the maps next to the episode file.
+
+## 19. Checklist for a real data point
+
+- [ ] The simulator was freshly started, or old vehicles were removed
+- [ ] `sim_build.py` printed "is VALID"
+- [ ] A second build gave the same counts
+- [ ] `sim_run.py` ended with the correct answer
+- [ ] You looked at the saved pictures: each evidence object is really there
+- [ ] `validate.py real/episodes/town03.jsonl` prints `8/8 rules passed`
+- [ ] The simulator is stopped when you are done

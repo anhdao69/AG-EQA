@@ -3,6 +3,10 @@
 
 Usage:  python3 scripts/validate.py [path/to/episodes.jsonl]
 
+With no argument it checks episodes/example.jsonl (the hand-made example).
+For another file, the scene and maps are looked up next to it: for
+real/episodes/town03.jsonl they are real/scenes/ and real/maps/.
+
 Prints PASS or FAIL for each of the 8 rules and exits with code 0 only if
 all of them pass. Needs only the standard library; if the `jsonschema`
 package is installed it is used for rule 1, otherwise a small built-in
@@ -83,7 +87,8 @@ def schema_errors(episode, schema):
 
 
 def main():
-    episodes_path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "episodes" / "example.jsonl"
+    episodes_path = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "episodes" / "example.jsonl"
+    data = episodes_path.parent.parent     # the folder that holds episodes/, scenes/ and maps/
     ctx = {}  # things loaded by one rule and reused by later rules
 
     def rule_1():
@@ -107,7 +112,7 @@ def main():
     def rule_3():
         ep = ctx["ep"]
         town = ep["episode_id"].split("_")[0]
-        grid = load_json(ROOT / "maps" / town / "uav_grid.json")
+        grid = load_json(data / "maps" / town / "uav_grid.json")
         cell = ep["start"]["uav"]["cell"]
         if not all(0 <= c < n for c, n in zip(cell, grid["size"])):
             return False, "cell %s is outside the %s grid" % (cell, grid["size"])
@@ -123,7 +128,7 @@ def main():
     def rule_4():
         ep = ctx["ep"]
         town = ep["episode_id"].split("_")[0]
-        graph = load_json(ROOT / "maps" / town / "road_graph.json")
+        graph = load_json(data / "maps" / town / "road_graph.json")
         node = ep["start"]["ugv"]["node"]
         found = [n for n in graph["nodes"] if n["id"] == node]
         if not found:
@@ -132,7 +137,7 @@ def main():
 
     def rule_5():
         ep = ctx["ep"]
-        scene = load_json(ROOT / "scenes" / (ep["scene_id"] + ".json"))
+        scene = load_json(data / "scenes" / (ep["scene_id"] + ".json"))
         zones = {o["object_id"]: o["zone"] for o in scene["objects"]}
         problems = []
         for item in ep["evidence"]:

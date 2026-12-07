@@ -11,6 +11,19 @@ can see what a data point looks like, and a step-by-step
 The same replay as a video file: [media/example.mp4](media/example.mp4). It is
 a diagram drawn from the data files, not simulator footage.
 
+The repository now holds two data points:
+
+| | Hand-made example | Real episode |
+| --- | --- | --- |
+| Where | `episodes/`, `scenes/`, `maps/`, `runs/`, `media/` | the same folders under `real/` |
+| Episode | `town03_000142` | `town03_000001` |
+| Scene | Drawn on paper, not the real Town03 | The real Town03 map in CARLA-Air |
+| Certificate | Reasoned by hand | Measured by rendering in the simulator |
+| Video | A diagram | The robots' real camera images |
+
+The real episode is described in [its own section](#the-real-episode-recorded-in-carla-air)
+below. Everything before that section is about the hand-made example.
+
 > **Hand-made example.** Every position in this folder was chosen by hand, and
 > the certificate was reasoned out on paper. Nothing here has been computed or
 > checked in the simulator. The numbers are illustrative: they are consistent
@@ -38,6 +51,8 @@ the checks showing that the question needs both robots.
 | `scripts/make_video.py` | Replays that run and draws the video |
 | `media/example.mp4`, `media/example.gif` | The rendered video |
 | `docs/TUTORIAL.md` | How to make a data point like this one, step by step |
+| `scripts/sim_setup.sh`, `sim_build.py`, `sim_run.py`, `sim_video.py`, `sim_lib.py` | The CARLA-Air pipeline for the real episode |
+| `real/` | The real episode and everything measured or recorded for it |
 
 ## The example in words
 
@@ -249,6 +264,92 @@ This needs Pillow and ffmpeg. The script first replays
 and against `reference`. It then draws each frame and writes
 `media/example.mp4` and `media/example.gif`. The format of the run file is
 described in the [tutorial](docs/TUTORIAL.md).
+
+## The real episode, recorded in CARLA-Air
+
+![Recorded episode: the drone's camera, the ground robot's camera, a map of the block and what each robot did](real/media/episode.gif)
+
+The same recording as a video file: [real/media/episode.mp4](real/media/episode.mp4).
+
+Question: *Is the car in the tunnel the same colour as the car in the
+courtyard?* The answer is "No".
+
+- A red car (`car_001`) stands in the courtyard of a building in the
+  north-west of the block. The building closes it in, apart from one narrow
+  passage that no road point can see the car through.
+- A white car (`car_002`) stands about 60 m inside the road tunnel in the
+  north-east of the block, round a bend.
+- A red car, a white van and a blue car are parked in the open as distractors.
+
+### What was measured in the simulator
+
+| What | Result |
+| --- | --- |
+| Drone grid | 1,529 free cells, 7 blocked (roofs up to 45 m) |
+| Road graph | 245 road points, 261 edges |
+| `car_001` (courtyard) | Seen from 591 drone cells and from 0 road points |
+| `car_002` (tunnel) | Seen from 0 drone cells and from 32 road points |
+| Certificate | `uav_alone` false, `ugv_alone` false, `team_oracle` true |
+| Oracle run | Correct answer in round 10; drone flew 133 m, ground robot drove 196 m, 68 message bytes |
+
+"Seen" is tested like this: a camera is put at the drone cell or road point
+and aimed straight at the object through a narrow 20° lens. The picture is
+rendered twice, with the object and without it, and the object counts as seen
+if at least 5 pixels belong to it. The numbers are in
+`real/certificates/town03_000001.json`.
+
+In the recorded run an object counts as seen when it covers at least 150
+pixels of the robot's normal 1280 × 720, 90° image. The red car covered 2,735
+pixels of the drone's image in round 3; the white car covered 2,016 pixels of
+the ground robot's image in round 10.
+
+### What is and is not real
+
+- **Real:** the map, the camera images, the blocked cells, the road points,
+  and the three geometric parts of the certificate.
+- **Not tested:** `blind_guess` is written as `false` but no AI model was
+  asked to guess. That check needs a model.
+- **Scripted:** the two robots are driven by a script that knows where the
+  cars are (the oracle). No AI model plays in this recording.
+- **Robots are cameras.** Each robot is a camera placed on its grid cell or
+  road point, as the proposal describes. CARLA-Air's flying drone model is
+  present in the world but is not used.
+
+### Run it yourself
+
+You need an NVIDIA GPU, about 25 GB of disk, `curl`, `unzip` and
+[uv](https://docs.astral.sh/uv/). No screen is needed.
+
+```
+bash scripts/sim_setup.sh install      # once: download CARLA-Air and make the Python environment
+bash scripts/sim_setup.sh start        # start the simulator and load Town03
+~/ag-eqa-sim/venv/bin/python scripts/sim_build.py    # maps, scene and certificate (about 2 minutes)
+~/ag-eqa-sim/venv/bin/python scripts/sim_run.py      # play and record the oracle run (about 1 minute)
+python3 scripts/sim_video.py                         # make the video
+python3 scripts/validate.py real/episodes/town03.jsonl
+bash scripts/sim_setup.sh stop
+```
+
+The step-by-step explanation is in [part 2 of the tutorial](docs/TUTORIAL.md#part-2-a-real-data-point-in-carla-air).
+
+### Files under `real/`
+
+| File | What it holds |
+| --- | --- |
+| `real/episodes/town03.jsonl` | The episode, same format as the hand-made one |
+| `real/scenes/town03_s0001.json` | The spawned vehicles and the two structures |
+| `real/maps/town03/frame.json` | Where the block sits in CARLA's Town03 |
+| `real/maps/town03/uav_grid.json` | The drone grid with blocked cells measured by ray casts |
+| `real/maps/town03/road_graph.json` | Road points taken from CARLA's lane centre lines |
+| `real/certificates/town03_000001.json` | How many cells and road points see each object |
+| `real/runs/town03_000001_oracle.jsonl` | The actions of the recorded run |
+| `real/runs/town03_000001/` | Both camera images for every round, the block seen from above, and `states.json` |
+| `real/media/episode.mp4`, `episode.gif` | The video |
+
+The real data needed four things the hand-made format did not have. They are
+additions, not changes: scene objects carry a `yaw`, road points carry a `z`,
+`frame.json` ties block coordinates to the simulator, and the certificate
+file records the measurements.
 
 ## Assumptions
 
