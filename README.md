@@ -6,6 +6,9 @@ answer alone. This repository holds one complete example so new team members
 can see what a data point looks like, and a step-by-step
 [tutorial](docs/TUTORIAL.md) on how to make one.
 
+The project proposal, which defines the task, the navigation protocol and the
+validity checks, is in [docs/PROPOSAL.md](docs/PROPOSAL.md).
+
 ![Replay of the example: the drone sees the red car in the yard and tells the ground robot, which drives to the bridge, sees the white car and answers No](media/example.gif)
 
 The same replay as a video file: [media/example.mp4](media/example.mp4). It is
@@ -51,6 +54,7 @@ the checks showing that the question needs both robots.
 | `scripts/make_video.py` | Replays that run and draws the video |
 | `media/example.mp4`, `media/example.gif` | The rendered video |
 | `docs/TUTORIAL.md` | How to make a data point like this one, step by step |
+| `docs/PROPOSAL.md` | The project proposal: the source of truth for the task and its rules |
 | `scripts/sim_setup.sh`, `sim_build.py`, `sim_run.py`, `sim_video.py`, `sim_lib.py` | The CARLA-Air pipeline for the real episode |
 | `real/` | The real episode and everything measured or recorded for it |
 
