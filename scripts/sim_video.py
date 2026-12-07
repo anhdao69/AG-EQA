@@ -67,6 +67,10 @@ def describe(action, ep):
                                                  round(20 * action["cells"] * (1.414 if len(action["dir"]) == 2 else 1)))
     if kind == "MOVE":
         return "Drives to road point %d" % action["node"]
+    if kind == "HEIGHT":
+        return "Goes %s one level (10 m)" % ("up" if action["levels"] > 0 else "down")
+    if kind == "LOOK" and "gimbal" in action:
+        return "Tilts its camera %s" % ("straight down" if action["gimbal"] == "nadir" else "forward")
     if kind == "LOOK":
         return "Turns its camera to %d°" % action["yaw"]
     if kind == "SEND":
@@ -99,7 +103,8 @@ def draw_frame(ep, objects, graph, rounds, views, top, sec):
     d = ImageDraw.Draw(img, "RGBA")
     d.line([VIEW_W * S, 0, VIEW_W * S, VIEW_H * S], fill=WHITE, width=2 * S)
     cell, node = st["uav"]["cell"], st["ugv"]["node"]
-    labels = (("DRONE (UAV)  ·  cell %s, %d m up, looking down" % (cell, st["uav"]["xyz"][2]), UAV_C),
+    looking = "looking down" if st["uav"]["gimbal"] == "nadir" else "looking forward, facing %d°" % st["uav"]["yaw"]
+    labels = (("DRONE (UAV)  ·  cell %s, %d m up, %s" % (cell, st["uav"]["xyz"][2], looking), UAV_C),
               ("GROUND ROBOT (UGV)  ·  road point %d, facing %d°" % (node, st["ugv"]["yaw"]), UGV_C))
     for col, (text, colour) in enumerate(labels):
         x = col * VIEW_W + 10
@@ -173,13 +178,13 @@ def draw_frame(ep, objects, graph, rounds, views, top, sec):
     title = "Start" if intro else ("Answered in round %d" % st["round"] if done else "Round %d" % st["round"])
     d.text((x * S, y * S), title, font=font(20, True), fill=INK)
     stats = "messages %d of %s bytes  ·  drone %d m  ·  ground robot %d m" % (
-        0 if intro else st["message_bytes"] + (len(st["actions"]["uav"].get("text", "").encode()) if not intro else 0),
+        0 if intro else st["message_bytes"] + sum(len(a.get("text", "").encode()) for a in st["actions"].values()),
         format(ep["limits"]["message_bytes"], ","), 0 if intro else round(st["uav_path_m"]), 0 if intro else round(st["ugv_path_m"]))
     d.text(((W - 16) * S, (y + 8) * S), stats, font=font(11.5), fill=GREY, anchor="ra")
     y += 34
     texts = ("Starts at cell %s, camera straight down" % cell, "Starts at road point %d, camera facing east" % node)
     if not intro:
-        texts = (describe(st["actions"]["uav"], ep), ("Gets the message. " if st["got_message"] else "") + describe(st["actions"]["ugv"], ep))
+        texts = tuple(("Gets the message. " if st["got_message"] == robot else "") + describe(st["actions"][robot], ep) for robot in ("uav", "ugv"))
     for (who, colour), text in zip((("DRONE", UAV_C), ("GROUND ROBOT", UGV_C)), texts):
         d.rounded_rectangle([x * S, (y + 1) * S, (x + 4) * S, (y + 36) * S], radius=2 * S, fill=colour + (255,))
         d.text(((x + 12) * S, y * S), who, font=font(10.5, True), fill=colour)

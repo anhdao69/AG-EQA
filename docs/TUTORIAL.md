@@ -681,26 +681,57 @@ twice and compare the counts.
 ~/ag-eqa-sim/venv/bin/python scripts/sim_run.py
 ```
 
-The script plans the oracle's run from the files of step 16, then plays it
-round by round under the rules of step 10. At the start of each round it:
+The script works in three steps.
+
+**Measure.** For each robot it lists every state from which its evidence
+object could be inside the picture: for the drone a cell, a direction and a
+camera tilt; for the ground robot a road point and a direction. Each state is
+rendered with the robot's real camera, and those where the object covers at
+least 150 pixels are kept (761 drone states and 41 ground states here). They
+are saved in `real/runs/<episode_id>/views.json`.
+
+**Search.** A search over all legal actions finds, for each robot, the least
+distance to reach a "seeing" state in exactly n actions. A team can answer in
+R rounds if one robot reaches its state in R - 2 actions (it then sends, and
+the message arrives a round later) and the other in R - 1 actions (it then
+answers). The script takes the smallest R, tries both choices of who tells
+whom, and among those takes the least total distance. The result is the
+shortest possible run, not just a good one.
+
+```
+drone: 1168 candidate states rendered, 761 see car_001
+ground robot: 137 candidate states rendered, 41 see car_002
+shortest run: 10 rounds, 215.8 m; the drone tells, the other answers
+```
+
+**Play.** The plan is played round by round under the rules of step 10. At
+the start of each round the script:
 
 1. places a 1280 x 720, 90-degree camera at each robot's position and saves
    both pictures;
 2. measures how many pixels of each evidence object are in each picture,
    with the same with-and-without method. 150 pixels or more counts as seen;
-3. lets each robot pick its action. The drone sends its message in the first
-   round in which it really sees its object. The ground robot answers only
-   when it really sees its object and has received the message.
+3. applies the planned actions. The telling robot sends its message only if
+   the picture really shows its object, and the script stops with an error
+   if it does not. The other robot answers only when it really sees its
+   object and has received the message.
 
 It writes the pictures and `states.json` to `real/runs/<episode_id>/`, the
 actions to `real/runs/<episode_id>_oracle.jsonl`, and the two `reference`
 numbers into the episode line.
 
-The drone's move action is the one from the proposal:
+The drone's actions in the run file:
 
-```json
-{"type": "MOVE", "dir": "NW", "cells": 2}
-```
+| Action | Format |
+| --- | --- |
+| Fly 1 or 2 cells | `{"type": "MOVE", "dir": "NW", "cells": 2}` (from the proposal) |
+| Go up or down one level | `{"type": "HEIGHT", "levels": 1}` or `-1` |
+| Turn 45° | `{"type": "LOOK", "yaw": 135}` |
+| Tilt the camera | `{"type": "LOOK", "gimbal": "oblique"}` or `"nadir"` |
+
+Look at the saved pictures afterwards. The shortest run can rest on a small,
+distant view: here the drone sees the red car as 217 pixels from about 110 m.
+If that is too little for your purpose, raise `SEEN_PIXELS` and run again.
 
 ## 18. Make the video and validate
 

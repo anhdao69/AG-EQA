@@ -1,10 +1,10 @@
-{"round":1,"uav":{"type":"MOVE","dir":"NW","cells":2},"ugv":{"type":"MOVE","node":21}}
-{"round":2,"uav":{"type":"MOVE","dir":"NW","cells":2},"ugv":{"type":"MOVE","node":19}}
-{"round":3,"uav":{"type":"SEND","text":"Courtyard car at (12, 240) is red. Look in the tunnel at (288, 249)."},"ugv":{"type":"MOVE","node":17}}
-{"round":4,"uav":{"type":"WAIT"},"ugv":{"type":"MOVE","node":204}}
-{"round":5,"uav":{"type":"WAIT"},"ugv":{"type":"MOVE","node":8}}
-{"round":6,"uav":{"type":"WAIT"},"ugv":{"type":"MOVE","node":6}}
-{"round":7,"uav":{"type":"WAIT"},"ugv":{"type":"MOVE","node":202}}
-{"round":8,"uav":{"type":"WAIT"},"ugv":{"type":"MOVE","node":148}}
+{"round":1,"uav":{"type":"MOVE","dir":"N","cells":1},"ugv":{"type":"MOVE","node":206}}
+{"round":2,"uav":{"type":"LOOK","yaw":135},"ugv":{"type":"MOVE","node":20}}
+{"round":3,"uav":{"type":"LOOK","gimbal":"oblique"},"ugv":{"type":"MOVE","node":18}}
+{"round":4,"uav":{"type":"SEND","text":"The car hidden from the street at (12, 240) is red. Check the other car at (288, 249)."},"ugv":{"type":"MOVE","node":16}}
+{"round":5,"uav":{"type":"WAIT"},"ugv":{"type":"MOVE","node":9}}
+{"round":6,"uav":{"type":"WAIT"},"ugv":{"type":"MOVE","node":7}}
+{"round":7,"uav":{"type":"WAIT"},"ugv":{"type":"MOVE","node":5}}
+{"round":8,"uav":{"type":"WAIT"},"ugv":{"type":"MOVE","node":147}}
 {"round":9,"uav":{"type":"WAIT"},"ugv":{"type":"MOVE","node":150}}
 {"round":10,"uav":{"type":"WAIT"},"ugv":{"type":"ANSWER","option":1}}

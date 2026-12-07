@@ -207,7 +207,9 @@ not one of them.
 
 The oracle is a scripted team that already knows where the evidence is. It
 follows the rules in the proposal plus the assumptions listed below. Its run
-is a reference, not a proven minimum: nobody has searched for a shorter one.
+is the shortest possible here: the ground robot must face north from a road
+point on x = 220, the nearest of those is 100 m away (4 moves), and its camera
+needs 2 turns. The real episode's run is found by an exhaustive search instead.
 
 Ground robot route: 17 → 18 → … → 23 along x = 180 (6 steps), then
 23 → 24 → 25 → 26 → 27 along y = 130 (4 steps). That is 10 steps of 10 m.
@@ -300,7 +302,8 @@ courtyard?* The answer is "No".
 | `car_002` (tunnel) | Seen from 0 drone cells and from 32 road points |
 | Certificate | `uav_alone` false, `ugv_alone` false, `team_oracle` true |
 | Outside the block | In a 60 m band around it, 0 of 865 road points see `car_001` and 0 of 1,368 drone cells see `car_002` |
-| Reference run | Correct answer in round 10; drone flew 113 m, ground robot drove 196 m, 68 message bytes |
+| States that see their object | 761 drone states (cell, direction, tilt) see `car_001`; 41 ground states (road point, direction) see `car_002` |
+| Shortest run | Correct answer in round 10; drone travelled 20 m, ground robot drove 196 m, 86 message bytes |
 
 "Seen" is tested like this: a camera is put at the drone cell or road point
 and aimed straight at the object through a narrow 20° lens. The picture is
@@ -309,9 +312,16 @@ if at least 5 pixels belong to it. The numbers are in
 `real/certificates/town03_000001.json`.
 
 In the recorded run an object counts as seen when it covers at least 150
-pixels of the robot's normal 1280 × 720, 90° image. The red car covered 2,735
-pixels of the drone's image in round 3; the white car covered 2,016 pixels of
+pixels of the robot's normal 1280 × 720, 90° image. The red car covered 217
+pixels of the drone's image in round 4; the white car covered 2,016 pixels of
 the ground robot's image in round 10.
+
+The recorded run is the shortest possible one under the rules in
+`scripts/sim_run.py`. Every state from which a robot might see its object was
+rendered, and a search over all legal actions then found the fewest rounds
+and, among those, the least distance. It surprised me: the drone does not fly
+to the courtyard. It moves one cell, turns, tilts its camera forward and
+spots the red car from about 110 m away.
 
 ### Known limits of this episode
 
@@ -326,9 +336,14 @@ the ground robot's image in round 10.
   places are 275 m apart, so a 300 m block cannot give more room. To show the
   result does not depend on where the edge was drawn, the test was repeated
   in a 60 m band outside the block, with the result in the table above.
-- **The reference run is not proven shortest.** The drone flies towards the
-  cell nearest its object and stops when it sees it; the ground robot takes
-  the shortest road route to the nearest road point that sees its object.
+- **"Seen" is generous at 150 pixels.** In the shortest run the drone sees
+  the red car as a 217-pixel patch, partly behind a roof edge. The colour is
+  readable at full resolution, but a model may miss it. A higher threshold
+  would make the drone fly closer and the run longer. The threshold is a
+  benchmark decision that the proposal has not made.
+- **The shortest run depends on rules the proposal leaves open:** 45° camera
+  turns, "oblique" meaning level with the horizon, and height changes
+  counting as distance.
 - **Road points are not exactly 10 m apart.** Edges are 9.5 to 21.3 m long
   (11.3 m on average), so a 30 m move is usually two road points.
 
@@ -353,7 +368,7 @@ You need an NVIDIA GPU, about 25 GB of disk, `curl`, `unzip` and
 bash scripts/sim_setup.sh install      # once: download CARLA-Air and make the Python environment
 bash scripts/sim_setup.sh start        # start the simulator and load Town03
 ~/ag-eqa-sim/venv/bin/python scripts/sim_build.py    # maps, scene and certificate (about 2 minutes)
-~/ag-eqa-sim/venv/bin/python scripts/sim_run.py      # play and record the oracle run (about 1 minute)
+~/ag-eqa-sim/venv/bin/python scripts/sim_run.py      # find, play and record the shortest run (about 2 minutes)
 python3 scripts/sim_video.py                         # make the video
 python3 scripts/validate.py real/episodes/town03.jsonl
 bash scripts/sim_setup.sh stop
@@ -395,8 +410,9 @@ The proposal leaves these open. The example assumes:
    as visible.
 4. The ground robot's camera is 1.5 m above the ground.
 5. A message sent in one round arrives at the start of the next.
-6. `oracle_path_m` is the sum of both robots' travel. Turning and height
-   changes would add nothing.
+6. `oracle_path_m` is the sum of both robots' travel. Turning adds nothing.
+   A drone height change adds 10 m. The drone's "oblique" camera is level
+   with the horizon.
 7. `message_bytes` is 16000, reading "16 KB" as 16,000 bytes rather than
    16,384.
 8. The six `question_type` names in the schema are short forms of the six

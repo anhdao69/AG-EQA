@@ -6,7 +6,9 @@
       "round": 1,
       "uav": {
         "cell": [5, 9, 1],
-        "xyz": [100, 180, 40]
+        "xyz": [100, 180, 40],
+        "yaw": 90,
+        "gimbal": "nadir"
       },
       "ugv": {
         "node": 207,
@@ -17,202 +19,218 @@
         "uav": {"car_001": 0, "car_002": 0},
         "ugv": {"car_001": 0, "car_002": 0}
       },
-      "got_message": false,
+      "got_message": null,
       "message_bytes": 0,
       "uav_path_m": 0.0,
       "ugv_path_m": 0.0,
       "actions": {
-        "uav": {"type": "MOVE", "dir": "NW", "cells": 2},
-        "ugv": {"type": "MOVE", "node": 21}
+        "uav": {"type": "MOVE", "dir": "N", "cells": 1},
+        "ugv": {"type": "MOVE", "node": 206}
       }
     },
     {
       "round": 2,
       "uav": {
-        "cell": [3, 11, 1],
-        "xyz": [60, 220, 40]
+        "cell": [5, 10, 1],
+        "xyz": [100, 200, 40],
+        "yaw": 90,
+        "gimbal": "nadir"
       },
       "ugv": {
-        "node": 21,
-        "xy": [81.5, 272.0],
+        "node": 206,
+        "xy": [70.6, 272.2],
         "yaw": 0
       },
       "pixels": {
         "uav": {"car_001": 0, "car_002": 0},
         "ugv": {"car_001": 0, "car_002": 0}
       },
-      "got_message": false,
+      "got_message": null,
       "message_bytes": 0,
-      "uav_path_m": 56.568542494923804,
-      "ugv_path_m": 20.9,
+      "uav_path_m": 20.0,
+      "ugv_path_m": 10.0,
       "actions": {
-        "uav": {"type": "MOVE", "dir": "NW", "cells": 2},
-        "ugv": {"type": "MOVE", "node": 19}
+        "uav": {"type": "LOOK", "yaw": 135},
+        "ugv": {"type": "MOVE", "node": 20}
       }
     },
     {
       "round": 3,
       "uav": {
-        "cell": [1, 13, 1],
-        "xyz": [20, 260, 40]
+        "cell": [5, 10, 1],
+        "xyz": [100, 200, 40],
+        "yaw": 135,
+        "gimbal": "nadir"
       },
       "ugv": {
-        "node": 19,
-        "xy": [101.5, 271.5],
+        "node": 20,
+        "xy": [91.5, 271.7],
         "yaw": 0
       },
       "pixels": {
-        "uav": {"car_001": 2735, "car_002": 0},
+        "uav": {"car_001": 0, "car_002": 0},
         "ugv": {"car_001": 0, "car_002": 0}
       },
-      "got_message": false,
+      "got_message": null,
       "message_bytes": 0,
-      "uav_path_m": 113.13708498984761,
-      "ugv_path_m": 40.9,
+      "uav_path_m": 20.0,
+      "ugv_path_m": 30.9,
       "actions": {
-        "uav": {"type": "SEND", "text": "Courtyard car at (12, 240) is red. Look in the tunnel at (288, 249)."},
-        "ugv": {"type": "MOVE", "node": 17}
+        "uav": {"type": "LOOK", "gimbal": "oblique"},
+        "ugv": {"type": "MOVE", "node": 18}
       }
     },
     {
       "round": 4,
       "uav": {
-        "cell": [1, 13, 1],
-        "xyz": [20, 260, 40]
+        "cell": [5, 10, 1],
+        "xyz": [100, 200, 40],
+        "yaw": 135,
+        "gimbal": "oblique"
       },
       "ugv": {
-        "node": 17,
-        "xy": [121.5, 271.0],
+        "node": 18,
+        "xy": [111.5, 271.2],
         "yaw": 0
       },
       "pixels": {
-        "uav": {"car_001": 2735, "car_002": 0},
+        "uav": {"car_001": 217, "car_002": 0},
         "ugv": {"car_001": 0, "car_002": 0}
       },
-      "got_message": true,
-      "message_bytes": 68,
-      "uav_path_m": 113.13708498984761,
-      "ugv_path_m": 60.9,
+      "got_message": null,
+      "message_bytes": 0,
+      "uav_path_m": 20.0,
+      "ugv_path_m": 50.9,
       "actions": {
-        "uav": {"type": "WAIT"},
-        "ugv": {"type": "MOVE", "node": 204}
+        "uav": {"type": "SEND", "text": "The car hidden from the street at (12, 240) is red. Check the other car at (288, 249)."},
+        "ugv": {"type": "MOVE", "node": 16}
       }
     },
     {
       "round": 5,
       "uav": {
-        "cell": [1, 13, 1],
-        "xyz": [20, 260, 40]
+        "cell": [5, 10, 1],
+        "xyz": [100, 200, 40],
+        "yaw": 135,
+        "gimbal": "oblique"
       },
       "ugv": {
-        "node": 204,
-        "xy": [149.3, 270.3],
+        "node": 16,
+        "xy": [131.5, 270.7],
         "yaw": 0
       },
       "pixels": {
-        "uav": {"car_001": 2735, "car_002": 0},
+        "uav": {"car_001": 217, "car_002": 0},
         "ugv": {"car_001": 0, "car_002": 0}
       },
-      "got_message": false,
-      "message_bytes": 68,
-      "uav_path_m": 113.13708498984761,
-      "ugv_path_m": 88.7,
+      "got_message": "ugv",
+      "message_bytes": 86,
+      "uav_path_m": 20.0,
+      "ugv_path_m": 70.9,
       "actions": {
         "uav": {"type": "WAIT"},
-        "ugv": {"type": "MOVE", "node": 8}
+        "ugv": {"type": "MOVE", "node": 9}
       }
     },
     {
       "round": 6,
       "uav": {
-        "cell": [1, 13, 1],
-        "xyz": [20, 260, 40]
+        "cell": [5, 10, 1],
+        "xyz": [100, 200, 40],
+        "yaw": 135,
+        "gimbal": "oblique"
       },
       "ugv": {
-        "node": 8,
-        "xy": [170.7, 269.7],
+        "node": 9,
+        "xy": [160.7, 270.0],
         "yaw": 0
       },
       "pixels": {
-        "uav": {"car_001": 2735, "car_002": 0},
+        "uav": {"car_001": 217, "car_002": 0},
         "ugv": {"car_001": 0, "car_002": 0}
       },
-      "got_message": false,
-      "message_bytes": 68,
-      "uav_path_m": 113.13708498984761,
-      "ugv_path_m": 110.1,
+      "got_message": null,
+      "message_bytes": 86,
+      "uav_path_m": 20.0,
+      "ugv_path_m": 100.1,
       "actions": {
         "uav": {"type": "WAIT"},
-        "ugv": {"type": "MOVE", "node": 6}
+        "ugv": {"type": "MOVE", "node": 7}
       }
     },
     {
       "round": 7,
       "uav": {
-        "cell": [1, 13, 1],
-        "xyz": [20, 260, 40]
+        "cell": [5, 10, 1],
+        "xyz": [100, 200, 40],
+        "yaw": 135,
+        "gimbal": "oblique"
       },
       "ugv": {
-        "node": 6,
-        "xy": [190.7, 269.2],
+        "node": 7,
+        "xy": [180.7, 269.5],
         "yaw": 0
       },
       "pixels": {
-        "uav": {"car_001": 2735, "car_002": 0},
+        "uav": {"car_001": 217, "car_002": 0},
         "ugv": {"car_001": 0, "car_002": 0}
       },
-      "got_message": false,
-      "message_bytes": 68,
-      "uav_path_m": 113.13708498984761,
-      "ugv_path_m": 130.1,
+      "got_message": null,
+      "message_bytes": 86,
+      "uav_path_m": 20.0,
+      "ugv_path_m": 120.1,
       "actions": {
         "uav": {"type": "WAIT"},
-        "ugv": {"type": "MOVE", "node": 202}
+        "ugv": {"type": "MOVE", "node": 5}
       }
     },
     {
       "round": 8,
       "uav": {
-        "cell": [1, 13, 1],
-        "xyz": [20, 260, 40]
+        "cell": [5, 10, 1],
+        "xyz": [100, 200, 40],
+        "yaw": 135,
+        "gimbal": "oblique"
       },
       "ugv": {
-        "node": 202,
-        "xy": [215.0, 267.7],
+        "node": 5,
+        "xy": [200.7, 269.0],
         "yaw": 0
       },
       "pixels": {
-        "uav": {"car_001": 2735, "car_002": 0},
+        "uav": {"car_001": 217, "car_002": 0},
         "ugv": {"car_001": 0, "car_002": 0}
       },
-      "got_message": false,
-      "message_bytes": 68,
-      "uav_path_m": 113.13708498984761,
-      "ugv_path_m": 154.5,
+      "got_message": null,
+      "message_bytes": 86,
+      "uav_path_m": 20.0,
+      "ugv_path_m": 140.1,
       "actions": {
         "uav": {"type": "WAIT"},
-        "ugv": {"type": "MOVE", "node": 148}
+        "ugv": {"type": "MOVE", "node": 147}
       }
     },
     {
       "round": 9,
       "uav": {
-        "cell": [1, 13, 1],
-        "xyz": [20, 260, 40]
+        "cell": [5, 10, 1],
+        "xyz": [100, 200, 40],
+        "yaw": 135,
+        "gimbal": "oblique"
       },
       "ugv": {
-        "node": 148,
-        "xy": [236.2, 268.9],
+        "node": 147,
+        "xy": [226.2, 268.9],
         "yaw": 0
       },
       "pixels": {
-        "uav": {"car_001": 2735, "car_002": 0},
+        "uav": {"car_001": 217, "car_002": 0},
         "ugv": {"car_001": 0, "car_002": 0}
       },
-      "got_message": false,
-      "message_bytes": 68,
-      "uav_path_m": 113.13708498984761,
-      "ugv_path_m": 175.8,
+      "got_message": null,
+      "message_bytes": 86,
+      "uav_path_m": 20.0,
+      "ugv_path_m": 165.8,
       "actions": {
         "uav": {"type": "WAIT"},
         "ugv": {"type": "MOVE", "node": 150}
@@ -221,8 +239,10 @@
     {
       "round": 10,
       "uav": {
-        "cell": [1, 13, 1],
-        "xyz": [20, 260, 40]
+        "cell": [5, 10, 1],
+        "xyz": [100, 200, 40],
+        "yaw": 135,
+        "gimbal": "oblique"
       },
       "ugv": {
         "node": 150,
@@ -230,12 +250,12 @@
         "yaw": 0
       },
       "pixels": {
-        "uav": {"car_001": 2735, "car_002": 0},
+        "uav": {"car_001": 217, "car_002": 0},
         "ugv": {"car_001": 0, "car_002": 2016}
       },
-      "got_message": false,
-      "message_bytes": 68,
-      "uav_path_m": 113.13708498984761,
+      "got_message": null,
+      "message_bytes": 86,
+      "uav_path_m": 20.0,
       "ugv_path_m": 195.8,
       "actions": {
         "uav": {"type": "WAIT"},

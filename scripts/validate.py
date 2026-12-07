@@ -213,6 +213,8 @@ def check_episode(line, data, schema):
             act = step["uav"]
             if act["type"] == "MOVE":
                 metres += grid["spacing_m"] * act["cells"] * (math.sqrt(2) if len(act["dir"]) == 2 else 1)
+            elif act["type"] == "HEIGHT":
+                metres += grid["level_step_m"] * abs(act["levels"])
             act = step["ugv"]
             if act["type"] == "MOVE":
                 metres += road_distance(graph, node, act["node"])
