@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AG-EQA episode",
+  "description": "One line of an episodes/*.jsonl file: one question for a drone (uav) and a ground robot (ugv).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "episode_id",
+    "scene_id",
+    "question_type",
+    "question",
+    "options",
+    "answer",
+    "start",
+    "limits",
+    "evidence",
+    "certificate",
+    "reference"
+  ],
+  "properties": {
+    "episode_id": {
+      "type": "string",
+      "pattern": "^town[0-9]{2}_[0-9]{6}$"
+    },
+    "scene_id": {
+      "type": "string",
+      "pattern": "^town[0-9]{2}_s[0-9]{4}$"
+    },
+    "question_type": {
+      "type": "string",
+      "enum": ["find_inspect", "count", "compare", "spatial", "route", "verify"]
+    },
+    "question": {
+      "type": "string",
+      "minLength": 1
+    },
+    "options": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "answer": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "start": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uav", "ugv"],
+      "properties": {
+        "uav": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cell", "yaw", "gimbal"],
+          "properties": {
+            "cell": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {"type": "integer", "minimum": 0, "maximum": 15}
+            },
+            "yaw": {"type": "integer", "minimum": 0, "maximum": 315, "multipleOf": 45},
+            "gimbal": {"type": "string", "enum": ["nadir", "oblique"]}
+          }
+        },
+        "ugv": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["node", "yaw"],
+          "properties": {
+            "node": {"type": "integer", "minimum": 0},
+            "yaw": {"type": "integer", "minimum": 0, "maximum": 315, "multipleOf": 45}
+          }
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rounds", "message_bytes", "uav_floor_m"],
+      "properties": {
+        "rounds": {"type": "integer", "minimum": 1},
+        "message_bytes": {"type": "integer", "minimum": 0},
+        "uav_floor_m": {"type": "integer", "minimum": 0}
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["object_id", "zone", "visible_to"],
+        "properties": {
+          "object_id": {"type": "string", "pattern": "^[a-z]+_[0-9a-z]+$"},
+          "zone": {"type": "string", "enum": ["open", "covered", "hidden_from_street"]},
+          "visible_to": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "uniqueItems": true,
+            "items": {"type": "string", "enum": ["uav", "ugv"]}
+          }
+        }
+      }
+    },
+    "certificate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uav_alone", "ugv_alone", "blind_guess", "team_oracle"],
+      "properties": {
+        "uav_alone": {"type": "boolean"},
+        "ugv_alone": {"type": "boolean"},
+        "blind_guess": {"type": "boolean"},
+        "team_oracle": {"type": "boolean"}
+      }
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["oracle_rounds", "oracle_path_m"],
+      "properties": {
+        "oracle_rounds": {"type": "integer", "minimum": 1},
+        "oracle_path_m": {"type": "number", "minimum": 0}
+      }
+    }
+  }
+}

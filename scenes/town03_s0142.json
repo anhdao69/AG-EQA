@@ -1,0 +1,18 @@
+{
+  "scene_id": "town03_s0142",
+  "objects": [
+    {"object_id": "car_031", "type": "car", "colour": "red", "position": [140, 80, 0], "zone": "hidden_from_street"},
+    {"object_id": "car_052", "type": "car", "colour": "white", "position": [220, 180, 0], "zone": "covered"},
+    {"object_id": "car_019", "type": "car", "colour": "red", "position": [200, 137, 0], "zone": "open"},
+    {"object_id": "van_044", "type": "van", "colour": "white", "position": [172, 80, 0], "zone": "open"},
+    {"object_id": "car_007", "type": "car", "colour": "blue", "position": [100, 47, 0], "zone": "open"},
+    {"object_id": "building_01", "type": "building", "colour": "grey", "position": [140, 110, 0], "zone": "open"},
+    {"object_id": "wall_n", "type": "wall", "colour": "brown", "position": [140, 95, 0], "zone": "open"},
+    {"object_id": "wall_e", "type": "wall", "colour": "brown", "position": [155, 80, 0], "zone": "open"},
+    {"object_id": "wall_s", "type": "wall", "colour": "brown", "position": [140, 65, 0], "zone": "open"},
+    {"object_id": "wall_w", "type": "wall", "colour": "brown", "position": [125, 80, 0], "zone": "open"},
+    {"object_id": "bridge_01", "type": "bridge", "colour": "grey", "position": [220, 180, 4], "zone": "open"},
+    {"object_id": "support_w", "type": "bridge_support", "colour": "grey", "position": [195, 180, 0], "zone": "open"},
+    {"object_id": "support_e", "type": "bridge_support", "colour": "grey", "position": [245, 180, 0], "zone": "open"}
+  ]
+}

@@ -1,0 +1,7 @@
+{"round":1,"uav":{"type":"SEND","text":"Yard car at (140, 80) is red. Look under the bridge at (220, 180)."},"ugv":{"type":"MOVE","node":20}}
+{"round":2,"uav":{"type":"WAIT"},"ugv":{"type":"MOVE","node":23}}
+{"round":3,"uav":{"type":"WAIT"},"ugv":{"type":"MOVE","node":26}}
+{"round":4,"uav":{"type":"WAIT"},"ugv":{"type":"MOVE","node":27}}
+{"round":5,"uav":{"type":"WAIT"},"ugv":{"type":"LOOK","yaw":45}}
+{"round":6,"uav":{"type":"WAIT"},"ugv":{"type":"LOOK","yaw":90}}
+{"round":7,"uav":{"type":"WAIT"},"ugv":{"type":"ANSWER","option":1}}
